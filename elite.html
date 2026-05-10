@@ -1,0 +1,593 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+#sim-root { width: 100%; background: transparent; padding: 8px 0; }
+.top-bar { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; padding:0 4px; flex-wrap:wrap; gap:8px; }
+.sim-title { font-size:13px; font-weight:500; color:var(--color-text-secondary); letter-spacing:0.08em; text-transform:uppercase; }
+.controls { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.ctrl-btn { font-size:12px; padding:4px 12px; border-radius:var(--border-radius-md); border:0.5px solid var(--color-border-secondary); background:var(--color-background-primary); color:var(--color-text-primary); cursor:pointer; }
+.ctrl-btn:hover { background:var(--color-background-secondary); }
+.sim-clock { font-size:12px; font-weight:500; color:var(--color-text-tertiary); background:var(--color-background-secondary); border-radius:var(--border-radius-md); padding:3px 10px; border:0.5px solid var(--color-border-tertiary); }
+.speed-label { font-size:12px; color:var(--color-text-secondary); min-width:52px; text-align:right; }
+
+.params-panel { background:var(--color-background-secondary); border:0.5px solid var(--color-border-tertiary); border-radius:var(--border-radius-lg); padding:12px 16px; margin-bottom:12px; }
+.params-section-title { font-size:10px; font-weight:500; color:var(--color-text-tertiary); text-transform:uppercase; letter-spacing:0.06em; padding-bottom:6px; border-bottom:0.5px solid var(--color-border-tertiary); margin-bottom:10px; }
+.params-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px 24px; }
+.param-row { display:flex; align-items:center; gap:8px; }
+.param-label { font-size:11px; color:var(--color-text-secondary); min-width:130px; }
+.param-value { font-size:12px; font-weight:500; color:var(--color-text-primary); min-width:72px; text-align:right; }
+.param-row input[type=range] { flex:1; }
+
+.obstacle-panel { background:var(--color-background-secondary); border:0.5px solid var(--color-border-tertiary); border-radius:var(--border-radius-lg); padding:12px 16px; margin-bottom:12px; }
+.obs-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.obs-card { background:var(--color-background-primary); border:0.5px solid var(--color-border-tertiary); border-radius:var(--border-radius-md); padding:10px 12px; }
+.obs-card-title { font-size:11px; font-weight:500; color:var(--color-text-secondary); margin-bottom:8px; display:flex; align-items:center; gap:6px; }
+.obs-dot-to-b { width:8px; height:8px; border-radius:50%; background:#E24B4A; }
+.obs-dot-to-a { width:8px; height:8px; border-radius:50%; background:#BA7517; }
+.obs-toggle-row { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+.obs-toggle-label { font-size:11px; color:var(--color-text-secondary); flex:1; }
+.toggle-track { position:relative; width:28px; height:16px; background:var(--color-border-secondary); border-radius:8px; transition:background .2s; display:inline-block; cursor:pointer; }
+.toggle-track:has(input:checked) { background:#E24B4A; }
+.toggle-track-amber:has(input:checked) { background:#BA7517; }
+.toggle-track input { position:absolute; opacity:0; width:100%; height:100%; cursor:pointer; margin:0; }
+.toggle-knob { position:absolute; top:2px; left:2px; width:12px; height:12px; background:#fff; border-radius:50%; transition:transform .2s; pointer-events:none; }
+input:checked ~ .toggle-knob { transform:translateX(12px); }
+.obs-param-row { display:flex; align-items:center; gap:8px; margin-top:4px; }
+.obs-param-label { font-size:11px; color:var(--color-text-tertiary); min-width:90px; }
+.obs-param-value { font-size:11px; font-weight:500; color:var(--color-text-primary); min-width:48px; text-align:right; }
+.obs-param-row input[type=range] { flex:1; }
+.obs-impact { font-size:10px; color:var(--color-text-tertiary); margin-top:6px; padding-top:6px; border-top:0.5px solid var(--color-border-tertiary); }
+.obs-impact span { font-weight:500; color:var(--color-text-primary); }
+
+.kpi-row { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; margin-bottom:12px; }
+.kpi-card { background:var(--color-background-secondary); border-radius:var(--border-radius-md); padding:10px 12px; }
+.kpi-label { font-size:11px; color:var(--color-text-secondary); margin-bottom:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.kpi-value { font-size:20px; font-weight:500; color:var(--color-text-primary); }
+.kpi-sub { font-size:10px; color:var(--color-text-tertiary); margin-top:2px; }
+
+.canvas-wrap { background:var(--color-background-secondary); border-radius:var(--border-radius-lg); border:0.5px solid var(--color-border-tertiary); padding:16px; margin-bottom:12px; position:relative; overflow:hidden; }
+canvas#road-canvas { display:block; width:100%; height:220px; }
+
+.stations-row { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px; }
+.station-panel { background:var(--color-background-secondary); border-radius:var(--border-radius-lg); border:0.5px solid var(--color-border-tertiary); padding:12px 14px; }
+.station-name { font-size:12px; font-weight:500; color:var(--color-text-secondary); letter-spacing:0.06em; text-transform:uppercase; margin-bottom:10px; display:flex; align-items:center; gap:6px; }
+.station-dot { width:8px; height:8px; border-radius:50%; background:#1D9E75; }
+.station-dot.b { background:#378ADD; }
+.bay-row { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:6px; }
+.bay { width:44px; height:32px; border-radius:4px; border:0.5px solid var(--color-border-secondary); background:var(--color-background-primary); display:flex; align-items:center; justify-content:center; font-size:9px; color:var(--color-text-tertiary); position:relative; overflow:hidden; transition:background .3s,border-color .3s; }
+.bay.active-load { background:#E1F5EE; border-color:#1D9E75; }
+.bay-label { font-size:9px; font-weight:500; color:#0F6E56; }
+.offload-vis { background:var(--color-background-primary); border:0.5px solid var(--color-border-tertiary); border-radius:var(--border-radius-md); padding:10px 12px; margin-bottom:8px; }
+.offload-vis-title { font-size:10px; color:var(--color-text-tertiary); margin-bottom:6px; text-transform:uppercase; letter-spacing:0.05em; }
+.tank-row { display:flex; gap:6px; align-items:flex-end; margin-bottom:6px; }
+.tank-wrap { display:flex; flex-direction:column; align-items:center; gap:3px; }
+.tank-outer { width:30px; height:52px; border-radius:4px; border:0.5px solid var(--color-border-secondary); background:var(--color-background-secondary); position:relative; overflow:hidden; }
+.tank-fill { position:absolute; bottom:0; left:0; right:0; transition:height .4s; border-radius:0 0 3px 3px; }
+.tank-lbl { font-size:8px; color:var(--color-text-tertiary); text-align:center; }
+.tank-pct { font-size:9px; font-weight:500; color:var(--color-text-secondary); }
+.flow-rate-display { font-size:11px; color:var(--color-text-secondary); display:flex; align-items:center; gap:6px; margin-top:4px; }
+.flow-dot { width:6px; height:6px; border-radius:50%; }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(.7)} }
+.flow-dot.active { animation:pulse 1.2s ease-in-out infinite; }
+.queue-strip { display:flex; gap:5px; flex-wrap:wrap; margin-bottom:6px; }
+.queue-truck { font-size:14px; display:flex; flex-direction:column; align-items:center; gap:1px; opacity:.35; transition:opacity .3s; }
+.queue-truck.active { opacity:1; }
+.queue-truck-lbl { font-size:8px; color:var(--color-text-tertiary); }
+.stat-row { display:grid; grid-template-columns:1fr 1fr; gap:4px; margin-top:8px; }
+.stat-item { font-size:11px; color:var(--color-text-secondary); }
+.stat-item span { font-weight:500; color:var(--color-text-primary); }
+
+.section-title { font-size:11px; font-weight:500; color:var(--color-text-secondary); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:6px; }
+.fleet-grid { display:grid; grid-template-columns:repeat(6,1fr); gap:6px; }
+.truck-card { background:var(--color-background-secondary); border-radius:var(--border-radius-md); border:0.5px solid var(--color-border-tertiary); padding:8px 6px; display:flex; flex-direction:column; align-items:center; gap:3px; }
+.truck-icon { font-size:16px; }
+.truck-id { font-size:10px; font-weight:500; color:var(--color-text-secondary); }
+.truck-status-badge { font-size:9px; padding:2px 5px; border-radius:3px; font-weight:500; text-align:center; line-height:1.4; white-space:nowrap; }
+.badge-loading    { background:#E1F5EE; color:#0F6E56; }
+.badge-traveling  { background:#EEEDFE; color:#3C3489; }
+.badge-waiting    { background:#FAEEDA; color:#633806; }
+.badge-offloading { background:#E6F1FB; color:#0C447C; }
+.badge-returning  { background:#FBEAF0; color:#72243E; }
+.badge-queueA     { background:#F1EFE8; color:#5F5E5A; }
+.badge-blocked    { background:#FCEBEB; color:#A32D2D; }
+.truck-cargo { font-size:9px; color:var(--color-text-tertiary); }
+.truck-progress { width:100%; height:3px; background:var(--color-border-tertiary); border-radius:2px; overflow:hidden; }
+.truck-progress-fill { height:100%; border-radius:2px; transition:width .5s; }
+</style>
+
+<div id="sim-root">
+<h2 class="sr-only">CNG logistics simulation with road obstacles affecting travel time in both directions</h2>
+
+<div class="top-bar">
+  <div class="sim-title">CNG Logistics — 200km Corridor</div>
+  <div class="controls">
+    <button class="ctrl-btn" id="play-btn" onclick="togglePlay()">⏸ Pause</button>
+    <input type="range" id="speed-range" min="1" max="10" value="3" style="width:70px" oninput="setSpeed(this.value)">
+    <div class="speed-label" id="speed-label">3× speed</div>
+    <div class="sim-clock" id="sim-clock">Day 1 — 00:00</div>
+  </div>
+</div>
+
+<div class="params-panel">
+  <div class="params-section-title">Operational parameters</div>
+  <div class="params-grid">
+    <div class="param-row">
+      <div class="param-label">Offload rate (kg/hr)</div>
+      <input type="range" id="sl-offload-rate" min="200" max="1200" step="50" value="500" oninput="updateParams()">
+      <div class="param-value" id="lbl-offload-rate">500 kg/hr</div>
+    </div>
+    <div class="param-row">
+      <div class="param-label">Cargo per truck (kg)</div>
+      <input type="range" id="sl-cargo" min="1000" max="8000" step="100" value="3800" oninput="updateParams()">
+      <div class="param-value" id="lbl-cargo">3,800 kg</div>
+    </div>
+  </div>
+</div>
+
+<div class="obstacle-panel">
+  <div class="params-section-title">Road obstacles</div>
+  <div class="obs-grid">
+
+    <div class="obs-card">
+      <div class="obs-card-title"><span class="obs-dot-to-b"></span>Obstacle — to daughter station (B)</div>
+      <div class="obs-toggle-row">
+        <div class="obs-toggle-label">Enable obstacle</div>
+        <label class="toggle-track" id="tt-obs-b">
+          <input type="checkbox" id="obs-b-active" checked onchange="updateParams()">
+          <span class="toggle-knob"></span>
+        </label>
+      </div>
+      <div class="obs-param-row">
+        <div class="obs-param-label">Position on route</div>
+        <input type="range" id="sl-obs-b-pos" min="5" max="95" step="5" value="40" oninput="updateParams()">
+        <div class="obs-param-value" id="lbl-obs-b-pos">40%</div>
+      </div>
+      <div class="obs-param-row">
+        <div class="obs-param-label">Delay added</div>
+        <input type="range" id="sl-obs-b-delay" min="0.5" max="6" step="0.5" value="2" oninput="updateParams()">
+        <div class="obs-param-value" id="lbl-obs-b-delay">2.0 hr</div>
+      </div>
+      <div class="obs-impact">Travel time to B: base 7h + <span id="obs-b-impact">+2.0h</span> = <span id="obs-b-total">9.0h</span></div>
+    </div>
+
+    <div class="obs-card">
+      <div class="obs-card-title"><span class="obs-dot-to-a"></span>Obstacle — to mother station (A)</div>
+      <div class="obs-toggle-row">
+        <div class="obs-toggle-label">Enable obstacle</div>
+        <label class="toggle-track toggle-track-amber" id="tt-obs-a">
+          <input type="checkbox" id="obs-a-active" checked onchange="updateParams()">
+          <span class="toggle-knob"></span>
+        </label>
+      </div>
+      <div class="obs-param-row">
+        <div class="obs-param-label">Position on route</div>
+        <input type="range" id="sl-obs-a-pos" min="5" max="95" step="5" value="65" oninput="updateParams()">
+        <div class="obs-param-value" id="lbl-obs-a-pos">65%</div>
+      </div>
+      <div class="obs-param-row">
+        <div class="obs-param-label">Delay added</div>
+        <input type="range" id="sl-obs-a-delay" min="0.5" max="6" step="0.5" value="1.5" oninput="updateParams()">
+        <div class="obs-param-value" id="lbl-obs-a-delay">1.5 hr</div>
+      </div>
+      <div class="obs-impact">Travel time to A: base 7h + <span id="obs-a-impact">+1.5h</span> = <span id="obs-a-total">8.5h</span></div>
+    </div>
+
+  </div>
+</div>
+
+<div class="kpi-row">
+  <div class="kpi-card">
+    <div class="kpi-label">Deliveries today</div>
+    <div class="kpi-value" id="kpi-deliveries">0</div>
+    <div class="kpi-sub">completed trips</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Gas delivered</div>
+    <div class="kpi-value" id="kpi-gas">0</div>
+    <div class="kpi-sub">kg CNG</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Fleet utilisation</div>
+    <div class="kpi-value" id="kpi-util">0%</div>
+    <div class="kpi-sub">excl. wait time</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Full cycle time</div>
+    <div class="kpi-value" id="kpi-cycle">—</div>
+    <div class="kpi-sub">hrs per round trip</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Queue at B</div>
+    <div class="kpi-value" id="kpi-queue">0</div>
+    <div class="kpi-sub">trucks waiting</div>
+  </div>
+</div>
+
+<div class="canvas-wrap">
+  <canvas id="road-canvas"></canvas>
+</div>
+
+<div class="stations-row">
+  <div class="station-panel">
+    <div class="station-name"><span class="station-dot"></span>Station A — Mother Station</div>
+    <div class="bay-row" id="bays-a"></div>
+    <div class="stat-row">
+      <div class="stat-item">Loading: <span id="sA-loading">0</span></div>
+      <div class="stat-item">Queue: <span id="sA-queue">0</span></div>
+      <div class="stat-item">Bay utilisation: <span id="sA-util">0%</span></div>
+      <div class="stat-item">Bays: <span>2</span></div>
+    </div>
+  </div>
+  <div class="station-panel">
+    <div class="station-name"><span class="station-dot b"></span>Station B — Daughter Station</div>
+    <div class="offload-vis">
+      <div class="offload-vis-title">Single offload point</div>
+      <div class="tank-row" id="tank-row"></div>
+      <div class="flow-rate-display">
+        <span class="flow-dot" id="flow-dot"></span>
+        <span id="flow-label">Idle</span>
+      </div>
+    </div>
+    <div style="font-size:10px;color:var(--color-text-tertiary);margin-bottom:4px;text-transform:uppercase;letter-spacing:0.05em;">Waiting queue</div>
+    <div class="queue-strip" id="queue-strip"></div>
+    <div class="stat-row">
+      <div class="stat-item">Offloading: <span id="sB-offload">0</span></div>
+      <div class="stat-item">Queue: <span id="sB-queue">0</span></div>
+      <div class="stat-item">Point utilisation: <span id="sB-util">0%</span></div>
+      <div class="stat-item">Offload pts: <span>1</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="section-title">Fleet status</div>
+<div class="fleet-grid" id="fleet-grid"></div>
+</div>
+
+<script>
+const BASE_TRAVEL = 7;
+const LOAD_TIME   = 6;
+const BAYS_A      = 2;
+const N_TRUCKS    = 6;
+
+let OFFLOAD_RATE = 500;
+let CARGO_KG     = 3800;
+let OBS_B_ON     = true;  let OBS_B_POS = 0.40; let OBS_B_DELAY = 2.0;
+let OBS_A_ON     = true;  let OBS_A_POS = 0.65; let OBS_A_DELAY = 1.5;
+
+function travelToB()  { return BASE_TRAVEL + (OBS_B_ON ? OBS_B_DELAY : 0); }
+function travelToA()  { return BASE_TRAVEL + (OBS_A_ON ? OBS_A_DELAY : 0); }
+function offloadTime(){ return CARGO_KG / OFFLOAD_RATE; }
+function cycleTime()  { return LOAD_TIME + travelToB() + offloadTime() + travelToA(); }
+
+const startCfg = [
+  {phase:'loading',    progress:0.0},
+  {phase:'loading',    progress:0.6},
+  {phase:'traveling',  progress:0.15},
+  {phase:'traveling',  progress:0.75},
+  {phase:'offloading', progress:0.25},
+  {phase:'returning',  progress:0.55},
+];
+
+let trucks = startCfg.map((c,i)=>({
+  id:i+1, phase:c.phase, progress:c.progress,
+  cyclesDone: i>=4?1:0, kgDelivered: i>=4?CARGO_KG:0,
+  blocked:false, blockedTimer:0,
+}));
+
+let simTime=0, running=true, speedMult=3, lastTS=null;
+let totalDeliveries=0, totalKg=0, utilBusy=0, utilTotal=0;
+
+const canvas = document.getElementById('road-canvas');
+const ctx    = canvas.getContext('2d');
+let DPR = window.devicePixelRatio||1;
+
+function resizeCanvas(){
+  const w = canvas.parentElement.clientWidth - 32;
+  canvas.style.width  = w+'px';
+  canvas.style.height = '220px';
+  canvas.width  = w*DPR;
+  canvas.height = 220*DPR;
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+
+function tick(dtH){
+  let bayA = trucks.filter(t=>t.phase==='loading').length;
+  let ptB  = trucks.filter(t=>t.phase==='offloading').length;
+  utilTotal += dtH;
+  if(ptB>0) utilBusy += dtH;
+
+  trucks.forEach(t=>{
+    if(t.phase==='waiting_A'){ if(bayA<BAYS_A){t.phase='loading';t.progress=0;t.blocked=false;bayA++;} return; }
+    if(t.phase==='waiting_B'){ if(ptB<1){t.phase='offloading';t.progress=0;t.blocked=false;ptB++;} return; }
+
+    if(t.blocked){
+      t.blockedTimer -= dtH;
+      if(t.blockedTimer<=0){ t.blocked=false; t.blockedTimer=0; }
+      return;
+    }
+
+    const dur = t.phase==='loading'   ? LOAD_TIME
+              : t.phase==='traveling' ? travelToB()
+              : t.phase==='offloading'? offloadTime()
+              : travelToA();
+
+    const prevProg = t.progress;
+    t.progress += dtH/dur;
+
+    if(t.phase==='traveling' && OBS_B_ON && !t.blocked){
+      if(prevProg < OBS_B_POS && t.progress >= OBS_B_POS){
+        t.progress = OBS_B_POS;
+        t.blocked  = true;
+        t.blockedTimer = OBS_B_DELAY * (dtH/dur);
+      }
+    }
+    if(t.phase==='returning' && OBS_A_ON && !t.blocked){
+      if(prevProg < OBS_A_POS && t.progress >= OBS_A_POS){
+        t.progress = OBS_A_POS;
+        t.blocked  = true;
+        t.blockedTimer = OBS_A_DELAY * (dtH/dur);
+      }
+    }
+
+    if(t.progress>=1){
+      t.progress=0; t.blocked=false;
+      const old=t.phase;
+      if(old==='loading')    t.phase='traveling';
+      else if(old==='traveling')  t.phase = ptB<1 ? 'offloading':'waiting_B';
+      else if(old==='offloading'){ t.cyclesDone++; totalDeliveries++; totalKg+=CARGO_KG; t.kgDelivered+=CARGO_KG; t.phase='returning'; }
+      else if(old==='returning')  t.phase = bayA<BAYS_A ? 'loading':'waiting_A';
+      if(t.phase==='loading')    bayA++;
+      if(t.phase==='offloading') ptB++;
+    }
+  });
+  simTime+=dtH;
+}
+
+function drawRoad(){
+  const W = canvas.width/DPR;
+  const H = 220;
+  ctx.clearRect(0,0,W,H);
+  const dark = matchMedia('(prefers-color-scheme:dark)').matches;
+  const roadY=H*0.48, padX=64, roadW=W-padX*2;
+
+  ctx.fillStyle = dark?'#2C2C2A':'#D3D1C7';
+  ctx.beginPath(); ctx.roundRect(padX,roadY-20,roadW,40,4); ctx.fill();
+  ctx.setLineDash([18,12]);
+  ctx.strokeStyle=dark?'#444441':'#B4B2A9'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(padX+16,roadY); ctx.lineTo(padX+roadW-16,roadY); ctx.stroke();
+  ctx.setLineDash([]);
+
+  const drawStation=(x,y,label1,label2,fc,sc,tc)=>{
+    ctx.fillStyle=fc; ctx.strokeStyle=sc; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.roundRect(x-25,y-50,50,100,6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle=tc; ctx.font='500 11px var(--font-sans)'; ctx.textAlign='center';
+    ctx.fillText(label1,x,y-14);
+    ctx.font='400 9px var(--font-sans)'; ctx.fillStyle=sc;
+    label2.split('\n').forEach((l,i)=>ctx.fillText(l,x,y+2+i*13));
+  };
+  drawStation(padX-29,roadY, 'STN A','Mother\nStation',
+    dark?'#085041':'#E1F5EE', dark?'#5DCAA5':'#1D9E75', dark?'#9FE1CB':'#0F6E56');
+  drawStation(padX+roadW+29,roadY, 'STN B','Daughter\nStation',
+    dark?'#042C53':'#E6F1FB', dark?'#85B7EB':'#378ADD', dark?'#B5D4F4':'#0C447C');
+
+  ctx.fillStyle=dark?'#888780':'#5F5E5A';
+  ctx.font='400 10px var(--font-sans)'; ctx.textAlign='center';
+  ctx.fillText('200 km',padX+roadW/2,roadY+50);
+
+  const drawObstacle=(posRatio, onTop, color, label, enabled)=>{
+    if(!enabled) return;
+    const ox = padX + posRatio * roadW;
+    const oy = onTop ? roadY-28 : roadY+28;
+    ctx.fillStyle=color;
+    ctx.beginPath();
+    if(onTop){
+      ctx.moveTo(ox,oy-10); ctx.lineTo(ox-8,oy+6); ctx.lineTo(ox+8,oy+6); ctx.closePath();
+    } else {
+      ctx.moveTo(ox,oy+10); ctx.lineTo(ox-8,oy-6); ctx.lineTo(ox+8,oy-6); ctx.closePath();
+    }
+    ctx.fill();
+    ctx.fillStyle=dark?'#F09595':'#A32D2D';
+    if(onTop){
+      ctx.font='500 9px var(--font-sans)'; ctx.textAlign='center';
+      ctx.fillText(label,ox,oy-18);
+    } else {
+      ctx.font='500 9px var(--font-sans)'; ctx.textAlign='center';
+      ctx.fillText(label,ox,oy+24);
+    }
+  };
+
+  drawObstacle(OBS_B_POS, true,  '#E24B4A', '⚠ to B', OBS_B_ON);
+  drawObstacle(1-OBS_A_POS, false, '#BA7517', '⚠ to A', OBS_A_ON);
+
+  const phaseColors={
+    loading:   {fill:'#E1F5EE',stroke:'#1D9E75',text:'#0F6E56'},
+    traveling: {fill:'#EEEDFE',stroke:'#534AB7',text:'#3C3489'},
+    waiting_B: {fill:'#FAEEDA',stroke:'#BA7517',text:'#633806'},
+    offloading:{fill:'#E6F1FB',stroke:'#378ADD',text:'#0C447C'},
+    returning: {fill:'#FBEAF0',stroke:'#993556',text:'#72243E'},
+    waiting_A: {fill:'#F1EFE8',stroke:'#888780',text:'#5F5E5A'},
+  };
+
+  let sA=0,sB=0;
+  trucks.forEach((t,idx)=>{
+    const tw=26,th=16; let x,y;
+    if(t.phase==='loading'||t.phase==='waiting_A'){ x=padX-29; y=roadY-70-sA*22; sA++; }
+    else if(t.phase==='offloading'||t.phase==='waiting_B'){ x=padX+roadW+29; y=roadY-70-sB*22; sB++; }
+    else if(t.phase==='traveling'){
+      const lane=(idx%3)-1;
+      x=padX+t.progress*roadW; y=roadY-10+lane*10;
+    } else {
+      const lane=(idx%3)-1;
+      x=padX+(1-t.progress)*roadW; y=roadY+6+lane*10;
+    }
+
+    const col = t.blocked ? {fill:'#FCEBEB',stroke:'#E24B4A',text:'#A32D2D'} : phaseColors[t.phase];
+    ctx.fillStyle=col.fill; ctx.strokeStyle=col.stroke; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.roundRect(x-tw/2,y-th/2,tw,th,3); ctx.fill(); ctx.stroke();
+    ctx.fillStyle=col.text; ctx.font='500 8px var(--font-sans)'; ctx.textAlign='center';
+    ctx.fillText('T'+t.id,x,y+3);
+
+    if(t.blocked){
+      ctx.fillStyle='#E24B4A'; ctx.font='bold 10px var(--font-sans)';
+      ctx.fillText('!',x+14,y-8);
+    }
+  });
+}
+
+function updateUI(){
+  const loading   = trucks.filter(t=>t.phase==='loading').length;
+  const traveling = trucks.filter(t=>t.phase==='traveling').length;
+  const waitB     = trucks.filter(t=>t.phase==='waiting_B').length;
+  const offload   = trucks.filter(t=>t.phase==='offloading').length;
+  const returning = trucks.filter(t=>t.phase==='returning').length;
+  const waitA     = trucks.filter(t=>t.phase==='waiting_A').length;
+  const blocked   = trucks.filter(t=>t.blocked).length;
+  const productive= loading+traveling+offload+returning;
+
+  document.getElementById('kpi-deliveries').textContent = totalDeliveries;
+  document.getElementById('kpi-gas').textContent = totalKg.toLocaleString();
+  document.getElementById('kpi-util').textContent = Math.round((productive/N_TRUCKS)*100)+'%';
+  document.getElementById('kpi-cycle').textContent = cycleTime().toFixed(1)+'h';
+  document.getElementById('kpi-queue').textContent = waitB;
+
+  const days=Math.floor(simTime/24)+1;
+  const hh=Math.floor(simTime%24).toString().padStart(2,'0');
+  const mm=Math.floor((simTime%1)*60).toString().padStart(2,'0');
+  document.getElementById('sim-clock').textContent=`Day ${days} — ${hh}:${mm}`;
+
+  const bayAEl=document.getElementById('bays-a');
+  bayAEl.innerHTML='';
+  const atA=trucks.filter(t=>t.phase==='loading'||t.phase==='waiting_A');
+  for(let i=0;i<BAYS_A;i++){
+    const div=document.createElement('div');
+    const truck=atA[i];
+    div.className='bay'+(truck&&truck.phase==='loading'?' active-load':'');
+    if(truck){
+      div.innerHTML=`<span class="bay-label">T${truck.id}</span>`;
+      if(truck.phase==='loading'){
+        const pb=document.createElement('div');
+        pb.style.cssText='position:absolute;bottom:0;left:2px;right:2px;height:3px;background:var(--color-border-tertiary);border-radius:2px;overflow:hidden;margin-bottom:2px';
+        pb.innerHTML=`<div style="height:100%;width:${Math.round(truck.progress*100)}%;background:#1D9E75;border-radius:2px"></div>`;
+        div.appendChild(pb);
+      }
+    } else {
+      div.innerHTML=`<span style="font-size:9px;color:var(--color-text-tertiary)">Free</span>`;
+    }
+    bayAEl.appendChild(div);
+  }
+  document.getElementById('sA-loading').textContent=loading;
+  document.getElementById('sA-queue').textContent=waitA;
+  document.getElementById('sA-util').textContent=Math.round((loading/BAYS_A)*100)+'%';
+
+  const tankRow=document.getElementById('tank-row');
+  tankRow.innerHTML='';
+  const activeOff=trucks.find(t=>t.phase==='offloading');
+  const remPct=activeOff?Math.round((1-activeOff.progress)*100):0;
+  const storePct=activeOff?Math.round(activeOff.progress*100):0;
+  tankRow.innerHTML=`
+    <div class="tank-wrap">
+      <div class="tank-pct">${activeOff?remPct+'%':'—'}</div>
+      <div class="tank-outer"><div class="tank-fill" style="height:${activeOff?remPct:0}%;background:${activeOff?'#B5D4F4':'var(--color-border-tertiary)'}"></div></div>
+      <div class="tank-lbl">${activeOff?'T'+activeOff.id:'idle'}</div>
+    </div>
+    <div style="font-size:16px;padding-bottom:18px;color:var(--color-text-tertiary);opacity:${activeOff?1:.2}">→</div>
+    <div class="tank-wrap">
+      <div class="tank-pct">${activeOff?'+'+storePct+'%':'—'}</div>
+      <div class="tank-outer" style="width:42px;height:52px"><div class="tank-fill" style="height:${storePct}%;background:#1D9E75;opacity:.6"></div></div>
+      <div class="tank-lbl">storage</div>
+    </div>`;
+
+  const flowDot=document.getElementById('flow-dot');
+  const flowLabel=document.getElementById('flow-label');
+  if(activeOff){
+    flowDot.style.background='#378ADD'; flowDot.classList.add('active');
+    flowLabel.textContent=`${OFFLOAD_RATE.toLocaleString()} kg/hr — ${Math.round((1-activeOff.progress)*CARGO_KG).toLocaleString()} kg remaining`;
+  } else {
+    flowDot.style.background='#888780'; flowDot.classList.remove('active');
+    flowLabel.textContent='Idle — no truck at offload point';
+  }
+
+  const qs=document.getElementById('queue-strip');
+  qs.innerHTML='';
+  const qTrucks=trucks.filter(t=>t.phase==='waiting_B');
+  for(let i=0;i<6;i++){
+    const d=document.createElement('div');
+    d.className='queue-truck'+(qTrucks[i]?' active':'');
+    d.innerHTML=`<span style="font-size:16px">🚛</span><span class="queue-truck-lbl">${qTrucks[i]?'T'+qTrucks[i].id:'·'}</span>`;
+    qs.appendChild(d);
+  }
+  document.getElementById('sB-offload').textContent=offload;
+  document.getElementById('sB-queue').textContent=waitB;
+  document.getElementById('sB-util').textContent=Math.round((utilTotal>0?utilBusy/utilTotal:0)*100)+'%';
+
+  const fg=document.getElementById('fleet-grid');
+  fg.innerHTML='';
+  const badgeCls={loading:'badge-loading',traveling:'badge-traveling',waiting_B:'badge-waiting',offloading:'badge-offloading',returning:'badge-returning',waiting_A:'badge-queueA'};
+  const phaseLbl={loading:'Loading',traveling:'To B',waiting_B:'Queue B',offloading:'Offloading',returning:'Return',waiting_A:'Queue A'};
+  const barCol={loading:'#1D9E75',traveling:'#534AB7',offloading:'#378ADD',returning:'#993556',waiting_B:'#BA7517',waiting_A:'#888780'};
+  trucks.forEach(t=>{
+    const prog=['loading','traveling','offloading','returning'].includes(t.phase)?Math.round(t.progress*100):0;
+    const cargoLeft=t.phase==='offloading'?Math.round((1-t.progress)*CARGO_KG):(t.phase==='returning'||t.phase==='waiting_A'?0:CARGO_KG);
+    const card=document.createElement('div');
+    card.className='truck-card';
+    const statusLabel = t.blocked ? 'Blocked' : phaseLbl[t.phase];
+    const badgeClass  = t.blocked ? 'badge-blocked' : badgeCls[t.phase];
+    card.innerHTML=`
+      <div class="truck-icon">🚛</div>
+      <div class="truck-id">Truck ${t.id}</div>
+      <div class="truck-status-badge ${badgeClass}">${statusLabel}</div>
+      <div class="truck-cargo">${cargoLeft.toLocaleString()} kg</div>
+      <div class="truck-progress"><div class="truck-progress-fill" style="width:${prog}%;background:${barCol[t.phase]||'#888780'}"></div></div>`;
+    fg.appendChild(card);
+  });
+}
+
+function updateParams(){
+  OFFLOAD_RATE = parseInt(document.getElementById('sl-offload-rate').value);
+  CARGO_KG     = parseInt(document.getElementById('sl-cargo').value);
+  OBS_B_ON     = document.getElementById('obs-b-active').checked;
+  OBS_A_ON     = document.getElementById('obs-a-active').checked;
+  OBS_B_POS    = parseInt(document.getElementById('sl-obs-b-pos').value)/100;
+  OBS_A_POS    = parseInt(document.getElementById('sl-obs-a-pos').value)/100;
+  OBS_B_DELAY  = parseFloat(document.getElementById('sl-obs-b-delay').value);
+  OBS_A_DELAY  = parseFloat(document.getElementById('sl-obs-a-delay').value);
+
+  document.getElementById('lbl-offload-rate').textContent = OFFLOAD_RATE.toLocaleString()+' kg/hr';
+  document.getElementById('lbl-cargo').textContent        = CARGO_KG.toLocaleString()+' kg';
+  document.getElementById('lbl-obs-b-pos').textContent    = Math.round(OBS_B_POS*100)+'%';
+  document.getElementById('lbl-obs-a-pos').textContent    = Math.round(OBS_A_POS*100)+'%';
+  document.getElementById('lbl-obs-b-delay').textContent  = OBS_B_DELAY.toFixed(1)+' hr';
+  document.getElementById('lbl-obs-a-delay').textContent  = OBS_A_DELAY.toFixed(1)+' hr';
+  document.getElementById('obs-b-impact').textContent     = OBS_B_ON ? '+'+OBS_B_DELAY.toFixed(1)+'h' : '+0h';
+  document.getElementById('obs-b-total').textContent      = (BASE_TRAVEL+(OBS_B_ON?OBS_B_DELAY:0)).toFixed(1)+'h';
+  document.getElementById('obs-a-impact').textContent     = OBS_A_ON ? '+'+OBS_A_DELAY.toFixed(1)+'h' : '+0h';
+  document.getElementById('obs-a-total').textContent      = (BASE_TRAVEL+(OBS_A_ON?OBS_A_DELAY:0)).toFixed(1)+'h';
+
+  document.getElementById('tt-obs-b').style.background = OBS_B_ON ? '#E24B4A' : '';
+  document.getElementById('tt-obs-a').style.background = OBS_A_ON ? '#BA7517' : '';
+}
+
+function togglePlay(){
+  running=!running;
+  document.getElementById('play-btn').textContent=running?'⏸ Pause':'▶ Play';
+}
+function setSpeed(v){
+  speedMult=parseInt(v);
+  document.getElementById('speed-label').textContent=v+'× speed';
+}
+
+function frame(ts){
+  if(!lastTS) lastTS=ts;
+  if(running){
+    const dtH=((ts-lastTS)/1000)*speedMult*0.05;
+    tick(dtH); resizeCanvas(); drawRoad(); updateUI();
+  }
+  lastTS=ts;
+  requestAnimationFrame(frame);
+}
+
+updateParams();
+resizeCanvas(); drawRoad(); updateUI();
+requestAnimationFrame(frame);
+window.addEventListener('resize',()=>{resizeCanvas();drawRoad();});
+</script>
